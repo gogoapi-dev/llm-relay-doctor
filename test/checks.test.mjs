@@ -264,12 +264,15 @@ test('OpenAI Responses puts cache prefix in input[], sends short instructions, a
     assert.equal(getCheck(rOk, 'injection').status, STATUS.PASS);
     assert.equal(getCheck(rOk, 'cache_truth').status, STATUS.PASS);
 
-    // Verify sendMinimal sent exact short instructions and sendCacheTurn put prefix in input[]
+    // Verify sendMinimal sent exact short instructions and sendCacheTurn put prefix in input[] + session_id header
     const minReq = mockHealthy.state.requests[0];
     assert.equal(minReq.body.instructions, 'Reply concisely.');
+    assert.ok(minReq.headers['session_id'], 'Responses requests must send lowercase session_id header');
     const cacheReqs = mockHealthy.state.requests.filter((r) => Array.isArray(r.body?.input));
     assert.equal(cacheReqs.length, 2, 'sendCacheTurn must send input as message array');
     assert.equal(cacheReqs[0].body.instructions, 'You are a concise engineering assistant.');
+    assert.equal(cacheReqs[0].headers['session_id'], cacheReqs[0].body.prompt_cache_key);
+    assert.equal(cacheReqs[0].headers['x-session-id'], cacheReqs[0].body.prompt_cache_key);
     assert.ok(cacheReqs[0].body.input[0].content.length > 2000, 'cache prefix must live inside input[0].content');
 
     const rFake = await runAudit({
@@ -279,6 +282,7 @@ test('OpenAI Responses puts cache prefix in input[], sends short instructions, a
       protocol: 'responses',
       cacheTokens: 2000,
       cacheDelayMs: 5,
+      cacheRetryDelayMs: 5,
       timeoutMs: 15_000,
     });
     assert.equal(getCheck(rFake, 'injection').status, STATUS.FAIL);
@@ -286,6 +290,34 @@ test('OpenAI Responses puts cache prefix in input[], sends short instructions, a
     assert.equal(getCheck(rFake, 'protocol_sig').metrics.protocolCheck.status, STATUS.FAIL);
   } finally {
     await Promise.all([mockHealthy.close(), mockFake.close()]);
+  }
+});
+
+test('OpenAI Responses auto-retries Turn 3 when Turn 2 hits 0 cached_tokens due to cold-write sync lag', async () => {
+  const mockLag = await startMockRelay({ hitOnlyOnThirdTurn: true });
+  try {
+    const report = await runAudit({
+      baseUrl: mockLag.baseUrl,
+      apiKey: 'sk-test-12345678',
+      model: 'gpt-6.2-sol',
+      protocol: 'responses',
+      cacheTokens: 2000,
+      cacheDelayMs: 5,
+      cacheRetryDelayMs: 10,
+      timeoutMs: 15_000,
+    });
+    const cache = getCheck(report, 'cache_truth');
+    assert.equal(cache.status, STATUS.PASS);
+    assert.equal(cache.metrics.matchedTurn, 3);
+    assert.equal(cache.metrics.turn2CacheReadTokens, 0);
+    assert.ok(cache.metrics.turn3CacheReadTokens > 1500);
+    assert.match(cache.summaryEn, /T3 read=/);
+    assert.match(cache.summaryZh, /第3轮命中/);
+    const cacheReqs = mockLag.state.requests.filter((r) => Array.isArray(r.body?.input));
+    assert.equal(cacheReqs.length, 3, 'must send 3rd confirmation turn when T2=0');
+    assert.equal(cacheReqs[2].headers['session_id'], cacheReqs[0].body.prompt_cache_key);
+  } finally {
+    await mockLag.close();
   }
 });
 

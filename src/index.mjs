@@ -36,6 +36,7 @@ export async function runAudit(config) {
 
   const sessionId = `relay-doctor-${Date.now()}-${randomBytes(4).toString('hex')}`;
   const delayMs = typeof config.cacheDelayMs === 'number' ? config.cacheDelayMs : 1500;
+  const retryDelayMs = typeof config.cacheRetryDelayMs === 'number' ? config.cacheRetryDelayMs : 2500;
   const onProgress = typeof config.onProgress === 'function' ? config.onProgress : () => {};
 
   const checks = [];
@@ -50,6 +51,7 @@ export async function runAudit(config) {
       apiKey: config.apiKey,
       cacheTokens: config.cacheTokens,
       delayMs,
+      retryDelayMs,
     }),
   );
 

@@ -152,7 +152,7 @@ npm run check
 npm test
 ```
 
-All 18 built-in unit and security tests run offline against a local mock relay (`node --test`).
+All 19 built-in unit and security tests run offline against a local mock relay (`node --test`).
 
 ---
 

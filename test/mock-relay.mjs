@@ -52,6 +52,7 @@ export async function startMockRelay(behavior = {}) {
   const state = {
     requests: [],
     cachePrefixesSeen: new Set(),
+    cachePrefixHits: new Map(),
     redirectFollowAttempts: 0,
   };
 
@@ -400,8 +401,13 @@ export async function startMockRelay(behavior = {}) {
         const isCache = inputStr.length > 500;
         const prefixSplitIdx = inputStr.lastIndexOf('\n\nReply with only:');
         const staticPrefix = isCache && prefixSplitIdx > 0 ? inputStr.slice(0, prefixSplitIdx) : inputStr;
-        const seen = isCache && state.cachePrefixesSeen.has(staticPrefix);
-        if (isCache) state.cachePrefixesSeen.add(staticPrefix);
+        const prevCount = isCache ? (state.cachePrefixHits.get(staticPrefix) || 0) : 0;
+        if (isCache) {
+          state.cachePrefixesSeen.add(staticPrefix);
+          state.cachePrefixHits.set(staticPrefix, prevCount + 1);
+        }
+        const hitThreshold = behavior.hitOnlyOnThirdTurn ? 2 : 1;
+        const cacheHit = isCache && prevCount >= hitThreshold;
 
         res.write(`event: response.created\ndata: ${JSON.stringify({ type: 'response.created', response: { id: 'resp_1' } })}\n\n`);
         await sleep(30);
@@ -420,7 +426,7 @@ export async function startMockRelay(behavior = {}) {
               usage: {
                 input_tokens: estTok + 12,
                 output_tokens: isCache ? 2 : 180,
-                input_tokens_details: { cached_tokens: isCache && seen ? estTok : 0 },
+                input_tokens_details: { cached_tokens: cacheHit ? estTok : 0 },
                 output_tokens_details: { reasoning_tokens: 24 },
               },
             },

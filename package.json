@@ -1,6 +1,6 @@
 {
   "name": "llm-relay-doctor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency deterministic protocol, prompt-injection, prompt-cache, streaming, and long-context auditor for OpenAI, Anthropic, and Gemini API relays.",
   "type": "module",
   "license": "MIT",

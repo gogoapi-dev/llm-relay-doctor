@@ -12,7 +12,10 @@ function buildHeaders(apiKey, sessionId) {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${apiKey}`,
   };
-  if (sessionId) h['X-Session-ID'] = sessionId;
+  if (sessionId) {
+    h['session_id'] = sessionId;
+    h['X-Session-ID'] = sessionId;
+  }
   return h;
 }
 
@@ -129,15 +132,16 @@ export function createOpenAIResponsesAdapter(config) {
       let tFirstVisible = null;
       let text = '';
       let usageObj = null;
+      const stickyId = cacheKey || sessionId;
 
       const streamRes = await postSse({
         url,
-        headers: buildHeaders(apiKey, sessionId),
+        headers: buildHeaders(apiKey, stickyId),
         body: {
           model,
           instructions: CACHE_RESPONSES_INSTRUCTIONS,
           input: [{ role: 'user', content: `${prefix}\n\n${userPrompt}` }],
-          prompt_cache_key: cacheKey || sessionId,
+          prompt_cache_key: stickyId,
           max_output_tokens: maxTokens,
           stream: true,
         },
