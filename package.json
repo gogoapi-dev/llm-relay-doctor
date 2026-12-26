@@ -1,0 +1,47 @@
+{
+  "name": "llm-relay-doctor",
+  "version": "0.1.0",
+  "description": "Zero-dependency deterministic protocol, prompt-injection, prompt-cache, streaming, and long-context auditor for OpenAI, Anthropic, and Gemini API relays.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "llm-relay-doctor": "./bin/relay-doctor.mjs",
+    "relay-doctor": "./bin/relay-doctor.mjs"
+  },
+  "main": "./src/index.mjs",
+  "files": [
+    "bin/",
+    "src/",
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check bin/relay-doctor.mjs && node --check src/index.mjs && node --check src/cli.mjs && node --check src/http.mjs && node --check src/security.mjs"
+  },
+  "keywords": [
+    "llm",
+    "ai-coding",
+    "claude-code",
+    "codex",
+    "prompt-caching",
+    "openai-api",
+    "anthropic-api",
+    "gemini-api",
+    "llm-gateway",
+    "api-audit"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gogoapi-dev/llm-relay-doctor.git"
+  },
+  "homepage": "https://github.com/gogoapi-dev/llm-relay-doctor#readme",
+  "bugs": {
+    "url": "https://github.com/gogoapi-dev/llm-relay-doctor/issues"
+  },
+  "dependencies": {}
+}
